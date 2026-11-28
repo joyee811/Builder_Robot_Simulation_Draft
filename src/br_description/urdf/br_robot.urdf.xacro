@@ -1,0 +1,214 @@
+<?xml version="1.0"?>
+
+<robot name="br_robot" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+    <!-- Robot parameters -->
+    <xacro:property name="chassis_mass" value="12.0"/>
+    <xacro:property name="wheel_mass" value="1.0"/>
+    <xacro:property name="wheel_radius" value="0.075"/>
+    <xacro:property name="wheel_width" value="0.05"/>
+
+    <!-- Materials -->
+    <material name="chassis_grey">
+        <color rgba="0.45 0.45 0.45 1.0"/>
+    </material>
+
+    <material name="wheel_black">
+        <color rgba="0.08 0.08 0.08 1.0"/>
+    </material>
+
+
+    <!-- ========================================= -->
+    <!-- BASE CHASSIS                              -->
+    <!-- ========================================= -->
+
+    <link name="base_link">
+
+        <visual>
+            <origin xyz="0 0 0" rpy="0 0 0"/>
+            <geometry>
+                <mesh
+                    filename="package://br_description/meshes/ros/base_link.stl"
+                    scale="0.001 0.001 0.001"/>
+            </geometry>
+            <material name="chassis_grey"/>
+        </visual>
+
+        <collision>
+            <origin xyz="0 0 0.05" rpy="0 0 0"/>
+            <geometry>
+                <box size="0.5 0.4 0.1"/>
+            </geometry>
+        </collision>
+
+        <inertial>
+            <origin xyz="0 0 0.05" rpy="0 0 0"/>
+            <mass value="${chassis_mass}"/>
+            <inertia
+                ixx="0.17"
+                ixy="0"
+                ixz="0"
+                iyy="0.26"
+                iyz="0"
+                izz="0.41"/>
+        </inertial>
+
+    </link>
+
+
+    <!-- ========================================= -->
+    <!-- MECANUM WHEEL MACRO                       -->
+    <!-- ========================================= -->
+
+    <xacro:macro name="mecanum_wheel"
+                 params="name x y z rotation">
+
+        <link name="${name}">
+
+            <visual>
+                <origin xyz="0 0 0" rpy="0 0 0"/>
+                <geometry>
+                    <mesh
+                        filename="package://br_description/meshes/ros/${name}.stl"
+                        scale="0.001 0.001 0.001"/>
+                </geometry>
+                <material name="wheel_black"/>
+            </visual>
+
+            <!-- Simplified cylindrical collision -->
+            <collision>
+                <origin
+                    xyz="0 0 0"
+                    rpy="1.570796327 0 0"/>
+                <geometry>
+                    <cylinder
+                        radius="${wheel_radius}"
+                        length="${wheel_width}"/>
+                </geometry>
+            </collision>
+
+            <!-- Initial inertial estimate -->
+            <inertial>
+                <origin xyz="0 0 0" rpy="0 0 0"/>
+                <mass value="${wheel_mass}"/>
+                <inertia
+                    ixx="0.001614583"
+                    ixy="0"
+                    ixz="0"
+                    iyy="0.0028125"
+                    iyz="0"
+                    izz="0.001614583"/>
+            </inertial>
+
+        </link>
+
+        <!-- Independent wheel joint -->
+        <joint name="${name}_joint" type="continuous">
+
+            <parent link="base_link"/>
+            <child link="${name}"/>
+
+            <!-- Recovered Fusion 360 transform -->
+            <origin
+                xyz="${x} ${y} ${z}"
+                rpy="0 ${rotation} 0"/>
+
+            <!-- Local wheel axle -->
+            <axis xyz="0 1 0"/>
+
+            <dynamics damping="0.05" friction="0.01"/>
+
+        </joint>
+
+    </xacro:macro>
+
+
+    <!-- ========================================= -->
+    <!-- FRONT LEFT                                -->
+    <!-- ========================================= -->
+
+    <xacro:mecanum_wheel
+        name="wheel_fl_link"
+        x="0.177099224"
+        y="0.225000000"
+        z="0.000029384"
+        rotation="-1.463178435"/>
+
+
+    <!-- ========================================= -->
+    <!-- FRONT RIGHT                               -->
+    <!-- ========================================= -->
+
+    <xacro:mecanum_wheel
+        name="wheel_fr_link"
+        x="0.175000000"
+        y="-0.225000000"
+        z="0"
+        rotation="-0.803127341"/>
+
+
+    <!-- ========================================= -->
+    <!-- REAR LEFT                                 -->
+    <!-- ========================================= -->
+
+    <xacro:mecanum_wheel
+        name="wheel_rl_link"
+        x="-0.175000000"
+        y="0.225000000"
+        z="0"
+        rotation="2.333497373"/>
+
+
+    <!-- ========================================= -->
+    <!-- REAR RIGHT                                -->
+    <!-- ========================================= -->
+
+    <xacro:mecanum_wheel
+        name="wheel_rr_link"
+        x="-0.175000000"
+        y="-0.225000000"
+        z="0"
+        rotation="0.057320348"/>
+
+
+    <!-- ROS 2 Control: four independent mecanum wheels -->
+    <ros2_control name="GazeboSimSystem" type="system">
+        <hardware>
+            <plugin>gz_ros2_control/GazeboSimSystem</plugin>
+        </hardware>
+
+        <joint name="wheel_fl_link_joint">
+            <command_interface name="velocity"/>
+            <state_interface name="position"/>
+            <state_interface name="velocity"/>
+        </joint>
+
+        <joint name="wheel_fr_link_joint">
+            <command_interface name="velocity"/>
+            <state_interface name="position"/>
+            <state_interface name="velocity"/>
+        </joint>
+
+        <joint name="wheel_rl_link_joint">
+            <command_interface name="velocity"/>
+            <state_interface name="position"/>
+            <state_interface name="velocity"/>
+        </joint>
+
+        <joint name="wheel_rr_link_joint">
+            <command_interface name="velocity"/>
+            <state_interface name="position"/>
+            <state_interface name="velocity"/>
+        </joint>
+    </ros2_control>
+
+    <!-- Gazebo Harmonic ROS 2 Control plugin -->
+    <gazebo>
+        <plugin
+            filename="libgz_ros2_control-system.so"
+            name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+            <parameters>$(find br_description)/config/controllers.yaml</parameters>
+        </plugin>
+    </gazebo>
+
+</robot>

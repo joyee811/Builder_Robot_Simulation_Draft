@@ -1,0 +1,21 @@
+# ROS 2 generated files
+build/
+install/
+log/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Virtual environments
+venv/
+.venv/
+
+# Temporary files
+*.swp
+*.tmp
+
+# OS files
+.DS_Store
+Thumbs.db
+.vscode/
